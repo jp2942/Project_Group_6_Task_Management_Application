@@ -127,6 +127,58 @@ body {
   padding: 20px;
   border-radius: 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin-bottom: 16px;
+}
+
+.task-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.task-card button {
+  padding: 8px 16px;
+  background-color: #16053d;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.task-card button:hover {
+  background-color: #2c1760;
+}
+
+.task-card button.delete-btn {
+  background-color: #b91c1c;
+}
+
+.task-card button.delete-btn:hover {
+  background-color: #991b1b;
+}
+
+.create-task button.secondary-btn {
+  background-color: #6b7280;
+}
+
+.create-task button.secondary-btn:hover {
+  background-color: #4b5563;
+}
+
+.error-message {
+  background-color: #ffe3e3;
+  color: #991b1b;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+.success-message {
+  background-color: #e4f7df;
+  color: #166534;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 16px;
 }
 
 .task-card h3 {

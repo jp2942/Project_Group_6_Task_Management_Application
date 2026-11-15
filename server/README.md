@@ -9,9 +9,9 @@ Backend REST API for the TaskHive task management application, built to integrat
 Ensure PostgreSQL is running and create the database using the SQL scripts from `Student2`:
 
 ```bash
-psql -U postgres -c "CREATE DATABASE task_management;"
-psql -U postgres -d task_management -f ../database/schema.sql
-psql -U postgres -d task_management -f ../database/seed.sql
+psql -U postgres -c "CREATE DATABASE taskhive;"
+psql -U postgres -d taskhive -f ../database/schema.sql
+psql -U postgres -d taskhive -f ../database/seed.sql
 ```
 
 ### 2. Configure Environment Variables

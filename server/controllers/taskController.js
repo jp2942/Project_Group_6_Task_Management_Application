@@ -25,20 +25,39 @@ const fetchTaskWithUser = async (id) => {
   return rows[0] || null;
 };
 
-// Verify that the referenced user exists in the users table
-const ensureUserExists = async (userId) => {
-  const { rows } = await db.query('SELECT id FROM users WHERE id = $1', [userId]);
-  if (rows.length === 0) {
-    throw createHttpError(`Assigned user with ID ${userId} does not exist.`, 400);
+// Resolve a user reference by numeric ID, name, or email in the users table
+const resolveUserId = async (userRef) => {
+  const numericId = parsePositiveInt(userRef);
+  if (numericId) {
+    const { rows } = await db.query('SELECT id FROM users WHERE id = $1', [numericId]);
+    if (rows.length === 0) {
+      throw createHttpError(`Assigned user with ID ${numericId} does not exist.`, 400);
+    }
+    return rows[0].id;
   }
+
+  if (typeof userRef === 'string' && userRef.trim() !== '') {
+    const { rows } = await db.query(
+      'SELECT id FROM users WHERE LOWER(name) = LOWER($1) OR LOWER(email) = LOWER($1)',
+      [userRef.trim()]
+    );
+    if (rows.length === 0) {
+      throw createHttpError(`Assigned user '${userRef.trim()}' does not exist.`, 400);
+    }
+    return rows[0].id;
+  }
+
+  throw createHttpError('A valid assigned user is required.', 400);
 };
 
 // Validate task fields for both creation and partial or full updates
 const validateTaskPayload = (body, { isUpdate = false } = {}) => {
-  const { title, description, due_date, priority, status, assigned_user_id } = body || {};
+  const { title, description, priority, status } = body || {};
+  const dueDate = body?.due_date !== undefined ? body.due_date : body?.dueDate;
+  const userRef = body?.assigned_user_id !== undefined ? body.assigned_user_id : body?.assignedUser;
 
-  if (isUpdate && title === undefined && description === undefined && due_date === undefined &&
-      priority === undefined && status === undefined && assigned_user_id === undefined) {
+  if (isUpdate && title === undefined && description === undefined && dueDate === undefined &&
+      priority === undefined && status === undefined && userRef === undefined) {
     throw createHttpError('At least one task field is required to update.', 400);
   }
 
@@ -51,8 +70,8 @@ const validateTaskPayload = (body, { isUpdate = false } = {}) => {
     }
   }
 
-  if (!isUpdate || due_date !== undefined) {
-    if (!isValidDateInput(due_date)) {
+  if (!isUpdate || dueDate !== undefined) {
+    if (!isValidDateInput(dueDate)) {
       throw createHttpError('A valid due date is required.', 400);
     }
   }
@@ -65,10 +84,8 @@ const validateTaskPayload = (body, { isUpdate = false } = {}) => {
     throw createHttpError(`Invalid status. Allowed values: ${VALID_STATUSES.join(', ')}.`, 400);
   }
 
-  if (!isUpdate || assigned_user_id !== undefined) {
-    if (!parsePositiveInt(assigned_user_id)) {
-      throw createHttpError('A valid assigned user ID is required.', 400);
-    }
+  if (!isUpdate && (userRef === undefined || userRef === null || String(userRef).trim() === '')) {
+    throw createHttpError('A valid assigned user ID is required.', 400);
   }
 };
 
@@ -143,16 +160,17 @@ const createTask = async (req, res, next) => {
   try {
     validateTaskPayload(req.body, { isUpdate: false });
 
-    const { title, description, due_date, priority = 'Medium', status = 'To Do', assigned_user_id } = req.body;
-    const userId = parsePositiveInt(assigned_user_id);
-    await ensureUserExists(userId);
+    const { title, description, priority = 'Medium', status = 'To Do' } = req.body;
+    const dueDate = req.body.due_date !== undefined ? req.body.due_date : req.body.dueDate;
+    const userRef = req.body.assigned_user_id !== undefined ? req.body.assigned_user_id : req.body.assignedUser;
+    const userId = await resolveUserId(userRef);
 
     const insertText = `
       INSERT INTO tasks (title, description, due_date, priority, status, assigned_user_id)
       VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING id
     `;
-    const values = [title.trim(), description ? String(description).trim() : null, due_date, priority, status, userId];
+    const values = [title.trim(), description ? String(description).trim() : null, dueDate, priority, status, userId];
     const { rows } = await db.query(insertText, values);
 
     const createdTask = await fetchTaskWithUser(rows[0].id);
@@ -178,16 +196,15 @@ const updateTask = async (req, res, next) => {
     }
     const current = existingResult.rows[0];
 
-    const { title, description, due_date, priority, status, assigned_user_id } = req.body;
-    const targetUserId = assigned_user_id !== undefined ? parsePositiveInt(assigned_user_id) : current.assigned_user_id;
-    if (assigned_user_id !== undefined) {
-      await ensureUserExists(targetUserId);
-    }
+    const { title, description, priority, status } = req.body;
+    const dueDate = req.body.due_date !== undefined ? req.body.due_date : req.body.dueDate;
+    const userRef = req.body.assigned_user_id !== undefined ? req.body.assigned_user_id : req.body.assignedUser;
+    const targetUserId = userRef !== undefined ? await resolveUserId(userRef) : current.assigned_user_id;
 
     const updateValues = [
       title !== undefined ? title.trim() : current.title,
       description !== undefined ? (description ? String(description).trim() : null) : current.description,
-      due_date !== undefined ? due_date : current.due_date,
+      dueDate !== undefined ? dueDate : current.due_date,
       priority !== undefined ? priority : current.priority,
       status !== undefined ? status : current.status,
       targetUserId,
