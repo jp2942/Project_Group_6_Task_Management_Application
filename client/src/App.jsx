@@ -23,6 +23,10 @@ function App() {
   const [tasks, setTasks] = useState([])
   const [users, setUsers] = useState([])
   const [selectedTask, setSelectedTask] = useState(null)
+  const [statusFilter, setStatusFilter] = useState('All')
+  const [priorityFilter, setPriorityFilter] = useState('All')
+  const [dueDateFilter, setDueDateFilter] = useState('')
+  const [sortBy, setSortBy] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -177,6 +181,44 @@ function App() {
         {page === 'tasks' && (
           <section className="task-list">
             <h2>Tasks</h2>
+
+            <div className="task-controls">
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+              >
+                <option value="All">All Statuses</option>
+                <option value="To Do">To Do</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+
+              <select
+                value={priorityFilter}
+                onChange={(event) => setPriorityFilter(event.target.value)}
+              >
+                <option value="All">All Priorities</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+              </select>
+
+              <input
+                type="date"
+                value={dueDateFilter}
+                onChange={(event) => setDueDateFilter(event.target.value)}
+              />
+
+              <select
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value)}
+              >
+                <option value="">Sort By</option>
+                <option value="dueDate">Due Date</option>
+                <option value="priority">Priority</option>
+                <option value="assignedUser">Assigned User</option>
+              </select>
+            </div>
 
             {loading ? (
               <p>Loading tasks...</p>
