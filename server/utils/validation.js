@@ -11,12 +11,13 @@ const createHttpError = (message, statusCode) => {
   return error;
 };
 
-// Parse and verify a positive integer ID parameter
+// Parse and verify a positive 32-bit integer ID parameter
 const parsePositiveInt = (value) => {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
   const str = String(value).trim();
   if (!/^\d+$/.test(str)) return null;
   const num = Number(str);
-  return num > 0 ? num : null;
+  return Number.isSafeInteger(num) && num > 0 && num <= 2147483647 ? num : null;
 };
 
 // Verify a date string is a real calendar date
@@ -87,6 +88,12 @@ const buildTaskOrderBy = (sortBy, sortOrder) => {
 
 // Convert a numeric progress value (0-100) into a task status
 const mapProgressToStatus = (progress) => {
+  if (
+    (typeof progress !== 'number' && typeof progress !== 'string') ||
+    (typeof progress === 'string' && progress.trim() === '')
+  ) {
+    throw createHttpError('Progress must be a whole number between 0 and 100.', 400);
+  }
   const num = Number(progress);
   if (!Number.isInteger(num) || num < 0 || num > 100) {
     throw createHttpError('Progress must be a whole number between 0 and 100.', 400);

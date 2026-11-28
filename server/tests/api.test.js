@@ -453,6 +453,15 @@ describe('TaskHive Backend API Integration Tests (Phase 1 & Phase 2)', () => {
     });
     assert.equal(badProgress.status, 400);
 
+    const blankProgress = await request(`/api/tasks/${existingTaskId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ progress: '' }),
+    });
+    assert.equal(blankProgress.status, 400);
+
+    const overflowId = await request('/api/tasks/999999999999');
+    assert.equal(overflowId.status, 400);
+
     const conflictingStatusProgress = await request(`/api/tasks/${existingTaskId}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status: 'To Do', progress: 100 }),
