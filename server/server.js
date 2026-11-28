@@ -24,6 +24,7 @@ app.get('/', (req, res) => {
     endpoints: {
       health: '/api/health',
       tasks: '/api/tasks',
+      taskStats: '/api/tasks/stats',
       users: '/api/users',
     },
   });

@@ -21,6 +21,9 @@ const mapDatabaseError = (err) => {
       return { statusCode: 400, message: 'Missing required database field.' };
     case '22001':
       return { statusCode: 400, message: 'Input value exceeds maximum allowed column length.' };
+    case '22007':
+    case '22008':
+      return { statusCode: 400, message: 'Invalid date format: Expected YYYY-MM-DD.' };
     case '22P02':
       return { statusCode: 400, message: 'Invalid parameter format: Expected a valid data type.' };
     default:

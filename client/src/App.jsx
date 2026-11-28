@@ -1,10 +1,17 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import CreateTask from './components/CreateTask'
 import EditTask from './components/EditTask'
-import { fetchTasks, fetchUsers, createTask, updateTask, deleteTask } from './api'
+import {
+  fetchTasks,
+  fetchTaskStats,
+  fetchUsers,
+  createTask,
+  updateTask,
+  deleteTask,
+} from './api'
 import './App.css'
 
-// Format ISO date string into a readable date display
+// Format ISO date string into a readable date
 function formatDueDate(dateStr) {
   if (!dateStr) return 'N/A'
   const dateOnly = String(dateStr).slice(0, 10)
@@ -17,10 +24,21 @@ function formatDueDate(dateStr) {
   })
 }
 
-// Main application component connecting pages and forms to the Express API
+const EMPTY_STATS = {
+  total: 0,
+  todo: 0,
+  in_progress: 0,
+  completed: 0,
+  overdue: 0,
+  upcoming: 0,
+}
+
+// Main application component
 function App() {
   const [page, setPage] = useState('dashboard')
   const [tasks, setTasks] = useState([])
+  const [recentTasks, setRecentTasks] = useState([])
+  const [stats, setStats] = useState(EMPTY_STATS)
   const [users, setUsers] = useState([])
   const [selectedTask, setSelectedTask] = useState(null)
   const [statusFilter, setStatusFilter] = useState('All')
@@ -31,14 +49,34 @@ function App() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
-  // Load tasks and users from the Express backend on mount
+  // Load dashboard stats and recent tasks from the backend
+  const loadDashboardData = useCallback(async () => {
+    const [statsData, latestTasks] = await Promise.all([
+      fetchTaskStats(),
+      fetchTasks({ sortBy: 'created_at', sortOrder: 'desc' }),
+    ])
+    setStats(statsData)
+    setRecentTasks(latestTasks.slice(0, 3))
+  }, [])
+
+  // Load filtered and sorted tasks from the backend
+  const loadFilteredTasks = useCallback(async () => {
+    const taskData = await fetchTasks({
+      status: statusFilter,
+      priority: priorityFilter,
+      dueDate: dueDateFilter,
+      sortBy,
+    })
+    setTasks(taskData)
+  }, [statusFilter, priorityFilter, dueDateFilter, sortBy])
+
+  // Load users and dashboard data on mount
   useEffect(() => {
     async function loadInitialData() {
       setLoading(true)
       setError('')
       try {
-        const [taskData, userData] = await Promise.all([fetchTasks(), fetchUsers()])
-        setTasks(taskData)
+        const [userData] = await Promise.all([fetchUsers(), loadDashboardData()])
         setUsers(userData)
       } catch (err) {
         setError(err.message || 'Failed to load data from server.')
@@ -47,25 +85,54 @@ function App() {
       }
     }
     loadInitialData()
-  }, [])
+  }, [loadDashboardData])
 
-  // Switch page and clear transient status banners
+  // Reload tasks when filter or sort options change
+  useEffect(() => {
+    let ignore = false
+
+    async function syncTasks() {
+      setError('')
+      try {
+        const taskData = await fetchTasks({
+          status: statusFilter,
+          priority: priorityFilter,
+          dueDate: dueDateFilter,
+          sortBy,
+        })
+        if (!ignore) {
+          setTasks(taskData)
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message || 'Failed to load tasks from server.')
+        }
+      }
+    }
+
+    syncTasks()
+    return () => {
+      ignore = true
+    }
+  }, [statusFilter, priorityFilter, dueDateFilter, sortBy])
+
+  // Switch page and clear status messages
   function navigateTo(targetPage) {
     setError('')
     setMessage('')
     setPage(targetPage)
   }
 
-  // Create a task via API and navigate to the tasks list
+  // Create a task and refresh lists and stats
   async function handleCreateTask(taskData) {
     setError('')
     const created = await createTask(taskData)
-    setTasks((prev) => [...prev, created])
+    await Promise.all([loadFilteredTasks(), loadDashboardData()])
     setMessage(`Task "${created.title}" created successfully.`)
     setPage('tasks')
   }
 
-  // Open the edit form for a specific task
+  // Open the edit form for a task
   function handleEditClick(task) {
     setError('')
     setMessage('')
@@ -73,39 +140,28 @@ function App() {
     setPage('edit')
   }
 
-  // Update a task via API and return to the tasks list
+  // Update a task and refresh lists and stats
   async function handleUpdateTask(id, taskData) {
     setError('')
     const updated = await updateTask(id, taskData)
-    setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)))
     setSelectedTask(updated)
+    await Promise.all([loadFilteredTasks(), loadDashboardData()])
     setMessage(`Task "${updated.title}" updated successfully.`)
     setPage('tasks')
   }
 
-  // Delete a task via API and remove it from local state
+  // Delete a task and refresh lists and stats
   async function handleDeleteTask(id) {
     setError('')
     setMessage('')
     try {
       await deleteTask(id)
-      setTasks((prev) => prev.filter((t) => t.id !== id))
+      await Promise.all([loadFilteredTasks(), loadDashboardData()])
       setMessage('Task deleted successfully.')
     } catch (err) {
       setError(err.message || 'Failed to delete task.')
     }
   }
-
-  // Calculate dashboard metrics from loaded tasks
-  const todayStr = new Date().toISOString().slice(0, 10)
-  const totalCount = tasks.length
-  const completedCount = tasks.filter((t) => t.status === 'Completed').length
-  const overdueCount = tasks.filter(
-    (t) => t.status !== 'Completed' && String(t.due_date).slice(0, 10) < todayStr
-  ).length
-  const upcomingCount = tasks.filter(
-    (t) => t.status !== 'Completed' && String(t.due_date).slice(0, 10) >= todayStr
-  ).length
 
   const currentUser = users[0] || { name: 'User123', email: 'user@example.com' }
 
@@ -137,34 +193,34 @@ function App() {
 
             <div className="dashboard-cards">
               <div className="card">
-                <h3>{totalCount}</h3>
+                <h3>{stats.total}</h3>
                 <p>Total Tasks</p>
               </div>
 
               <div className="card">
-                <h3>{completedCount}</h3>
+                <h3>{stats.completed}</h3>
                 <p>Completed</p>
               </div>
 
               <div className="card">
-                <h3>{overdueCount}</h3>
+                <h3>{stats.overdue}</h3>
                 <p>Overdue</p>
               </div>
 
               <div className="card">
-                <h3>{upcomingCount}</h3>
+                <h3>{stats.upcoming}</h3>
                 <p>Upcoming</p>
               </div>
             </div>
 
-            <section className="dashboard-task">
+            <section className="dashboard-tasks">
               <h2>Recent Tasks</h2>
               {loading ? (
                 <p>Loading tasks...</p>
-              ) : tasks.length === 0 ? (
+              ) : recentTasks.length === 0 ? (
                 <p>No tasks found.</p>
               ) : (
-                tasks.slice(0, 3).map((task) => (
+                recentTasks.map((task) => (
                   <div className="task-card" key={task.id}>
                     <h3>{task.title}</h3>
                     <p>{task.description}</p>

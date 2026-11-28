@@ -133,23 +133,8 @@ body {
 
 .task-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 10px;
   margin-top: 12px;
-  align-items: center;
-}
-
-.task-card button {
-  padding: 8px 16px;
-  background-color: #16053d;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.task-card button:hover {
-  background-color: #2c1760;
 }
 
 .task-card button.delete-btn {
@@ -274,27 +259,18 @@ body {
   background-color: white;
 }
 
-.task-quick-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+.task-card button {
   margin-top: 10px;
-}
-
-.task-quick-controls label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  color: #444;
-}
-
-.task-quick-controls select {
-  padding: 6px 10px;
-  border: 1px solid #ccc;
+  padding: 8px 16px;
+  background-color: #16053d;
+  color: white;
+  border: none;
   border-radius: 6px;
-  font-size: 14px;
-  background-color: white;
+  cursor: pointer;
+}
+
+.task-card button:hover {
+  background-color: #2c1760;
 }
 
 @media (max-width: 900px) {

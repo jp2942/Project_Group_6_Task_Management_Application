@@ -2,18 +2,30 @@ const express = require('express');
 const router = express.Router();
 const {
   getAllTasks,
+  getTaskStats,
   getTaskById,
   createTask,
   updateTask,
+  assignTask,
+  updateTaskStatus,
   deleteTask,
 } = require('../controllers/taskController');
 
-// Route for listing all tasks and creating a new task
+// List, filter, sort, or create tasks
 router.route('/')
   .get(getAllTasks)
   .post(createTask);
 
-// Route for retrieving, updating, or deleting a specific task
+// Get task summary stats for the dashboard
+router.get('/stats', getTaskStats);
+
+// Assign a task to a user
+router.patch('/:id/assign', assignTask);
+
+// Update a task's status or progress
+router.patch('/:id/status', updateTaskStatus);
+
+// Get, update, or delete a specific task
 router.route('/:id')
   .get(getTaskById)
   .put(updateTask)

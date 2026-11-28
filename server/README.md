@@ -44,11 +44,14 @@ npm test
 - `GET /api/health` - Verifies server and PostgreSQL database connectivity
 
 ### Tasks (`/api/tasks`)
-- `GET /api/tasks` - List tasks with assigned user details (`assigned_to`, `assigned_user_name`, `assigned_user_email`, `assigned_user_id`). Supports query filters: `status`, `priority`, `assigned_user_id`, `search`.
+- `GET /api/tasks` - List tasks with assigned user details and progress (`0`, `50`, `100`). Supports filter params (`status`, `priority`, `due_date`/`dueDate`, `due_status`/`dueStatus`, `assigned_user_id`, `assigned_user`/`assignedUser`, `search`) and sort params (`sort_by`/`sortBy`, `sort_order`/`sortOrder`).
+- `GET /api/tasks/stats` - Return dashboard task counts (`total`, `todo`, `in_progress`, `completed`, `overdue`, `upcoming`, `completion_rate`), with optional `assigned_user_id` filter
 - `GET /api/tasks/:id` - Retrieve a single task by ID
-- `POST /api/tasks` - Create a new task (`title`, `due_date`, `assigned_user_id`, optional `description`, `priority`, `status`)
+- `POST /api/tasks` - Create a new task (`title`, `due_date`, `assigned_user_id`, optional `description`, `priority`, `status`, `progress`)
 - `PUT /api/tasks/:id` - Update task fields
-- `PATCH /api/tasks/:id` - Partially update task fields (e.g., status change)
+- `PATCH /api/tasks/:id` - Partially update task fields
+- `PATCH /api/tasks/:id/assign` - Assign a task to a user (`assigned_user_id` or `assignedUser`)
+- `PATCH /api/tasks/:id/status` - Update a task's `status` or `progress` (`0`–`100`)
 - `DELETE /api/tasks/:id` - Delete a task
 
 ### Users (`/api/users`)
