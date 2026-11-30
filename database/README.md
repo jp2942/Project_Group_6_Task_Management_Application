@@ -31,6 +31,10 @@ The tables are connected through assigned_user_id, which references the user's I
 - seed.sql - Adds sample users and tasks for testing.
 - test_crud.sql - Tests the CRUD operations without permanently changing the sample data.
 - phase2_schema.sql - Adds automatic timestamp tracking when tasks are updated.
+- filter_sort.sql - Queries for filtering and sorting tasks.
+- dashboard.sql - Calculates dashboard and team member statistics.
+- test_phase2.sql - Tests the new Phase 2 database features.
+- test_data_accuracy.sql - Tests task edits, assignments, status changes, and deletions.
 
 ## Setting Up the Database
 
@@ -52,3 +56,5 @@ I tested the database by creating, viewing, updating, and deleting tasks. I also
 The Express backend will connect to this database to handle task requests from the React frontend.
 
 Make sure to use the same table names and column names when connecting the backend.
+
+For Phase 2, I tested filtering, sorting, task assignments, and dashboard calculations. I also tested editing, reassigning, completing, and deleting tasks to make sure the database information stayed accurate. I used ROLLBACK to prevent the tests from changing our original sample data.
