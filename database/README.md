@@ -20,6 +20,7 @@ Tasks
 - status: To Do, In Progress, or Completed
 - assigned_user_id: ID of the user assigned to the task
 - created_at: Date and time the task was created
+- updated_at: Date and time the task was last updated
 
 The tables are connected through assigned_user_id, which references the user's ID in the users table. This allows one user to have multiple tasks assigned to them.
 
@@ -29,6 +30,7 @@ The tables are connected through assigned_user_id, which references the user's I
 - crud.sql - Contains SQL for adding, viewing, updating, and deleting tasks.
 - seed.sql - Adds sample users and tasks for testing.
 - test_crud.sql - Tests the CRUD operations without permanently changing the sample data.
+- phase2_schema.sql - Adds automatic timestamp tracking when tasks are updated.
 
 ## Setting Up the Database
 
@@ -40,6 +42,8 @@ The tables are connected through assigned_user_id, which references the user's I
 6. Check that the users and tasks were added.
 
 Only run the setup files once on a new database to avoid errors or duplicate sample tasks.
+
+For Phase 2, run phase2_schema.sql after creating the tables. If the Phase 1 database already exists, just run phase2_schema.sql without recreating the tables.
 
 ## Testing
 
